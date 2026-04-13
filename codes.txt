@@ -1,0 +1,751 @@
+1. Playfair Cipher
+Program:
+import java.util.*;
+public class PlayfairCipher {
+private char[][] matrix = new char[5][5];
+public PlayfairCipher(String key) { generateMatrix(key); }
+private void generateMatrix(String key) {
+String alphabet = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
+key = key.toUpperCase().replaceAll("[^A-Z]","").replace("J","I");
+String combined = key + alphabet;
+StringBuilder unique = new StringBuilder();
+for (char c : combined.toCharArray())
+if (unique.indexOf(String.valueOf(c)) == -1) unique.append(c);
+for (int i = 0; i < 25; i++) matrix[i/5][i%5] = unique.charAt(i);
+}
+private int[] getPos(char c) {
+for (int r=0;r<5;r++) for (int col=0;col<5;col++)
+if (matrix[r][col]==c) return new int[]{r,col};
+return null;
+}
+public String process(String text, int direction) {
+StringBuilder output = new StringBuilder();
+text = text.toUpperCase().replace("J","I").replaceAll("[^A-Z]","");
+StringBuilder prep = new StringBuilder();
+for (int i=0;i prep.append(text.charAt(i));
+if (i+1 }
+if (prep.length()%2!=0) prep.append('X');
+for (int i=0;i int[] a=getPos(prep.charAt(i)), b=getPos(prep.charAt(i+1));
+if (a[0]==b[0]) {
+output.append(matrix[a[0]][(a[1]+direction+5)%5]);
+output.append(matrix[b[0]][(b[1]+direction+5)%5]);
+} else if (a[1]==b[1]) {
+output.append(matrix[(a[0]+direction+5)%5][a[1]]);
+output.append(matrix[(b[0]+direction+5)%5][b[1]]);
+} else {
+output.append(matrix[a[0]][b[1]]);
+output.append(matrix[b[0]][a[1]]);
+}
+}
+return output.toString();
+}
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter Key: "); String key = sc.nextLine();
+PlayfairCipher pf = new PlayfairCipher(key);
+System.out.print("Enter Message: "); String msg = sc.nextLine();
+String enc = pf.process(msg, 1);
+String dec = pf.process(enc, -1);
+System.out.println("Encrypted: " + enc);
+System.out.println("Decrypted: " + dec);
+}
+}
+Output — Example 1:
+Enter Key: APPLE
+Enter Message: ID
+Encrypted: KC
+Decrypted: ID
+Output — Example 2:
+Enter Key: TUTORIAL
+Enter Message: PLAYFAIR
+Encrypted: NBCVELTI
+Decrypted: PLAYFAIR
+ 
+2. Caesar Cipher
+Program:
+import java.util.Scanner;
+public class CaesarCipher {
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter Key (Shift): "); int key = sc.nextInt(); sc.nextLine();
+System.out.print("Enter Message: ");
+String message = sc.nextLine().toUpperCase().replaceAll("[^A-Z]","");
+System.out.println("Encrypted: " + encrypt(message, key));
+System.out.println("Decrypted: " + decrypt(encrypt(message, key), key));
+}
+static String encrypt(String text, int key) {
+StringBuilder res = new StringBuilder();
+for (char c : text.toCharArray()) res.append((char)((c-'A'+key)%26+'A'));
+return res.toString();
+}
+static String decrypt(String text, int key) {
+StringBuilder res = new StringBuilder();
+for (char c : text.toCharArray()) res.append((char)((c-'A'-key+26)%26+'A'));
+return res.toString();
+}
+}
+Output — Example 1:
+Enter Key (Shift): 3
+Enter Message: HELLO
+Encrypted: KHOOR
+Decrypted: HELLO
+Output — Example 2:
+Enter Key (Shift): 7
+Enter Message: SECURITY
+Encrypted: ZLJBYPAF
+Decrypted: SECURITY
+ 
+3. Hill Cipher
+Program:
+import java.util.Scanner;
+public class HillCipher {
+static int[][] keyMatrix, inverseMatrix;
+static int matrixSize;
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter matrix size (n): "); matrixSize = sc.nextInt();
+keyMatrix = new int[matrixSize][matrixSize];
+System.out.println("Enter Key Matrix elements:");
+for (int i=0;i System.out.print("Enter Message: "); String message = sc.next();
+String encrypted = encrypt(message);
+System.out.println("Encrypted: " + encrypted);
+inverseKeyMatrix();
+System.out.println("Decrypted: " + decrypt(encrypted));
+}
+static String encrypt(String message) {
+message = message.toUpperCase().replaceAll("[^A-Z]","");
+while (message.length()%matrixSize!=0) message+="X";
+StringBuilder ct = new StringBuilder();
+for (int i=0;i int[] v=new int[matrixSize], r=new int[matrixSize];
+for (int j=0;j for (int row=0;row for (int c=0;c r[row]%=26; ct.append((char)(r[row]+'A'));
+}
+}
+return ct.toString();
+}
+static String decrypt(String message) {
+StringBuilder pt = new StringBuilder();
+for (int i=0;i int[] v=new int[matrixSize], r=new int[matrixSize];
+for (int j=0;j for (int row=0;row for (int c=0;c r[row]%=26; if(r[row]<0) r[row]+=26; pt.append((char)(r[row]+'A'));
+}
+}
+return pt.toString();
+}
+static void inverseKeyMatrix() {
+int det = determinant(keyMatrix, matrixSize) % 26;
+if (det < 0) det += 26;
+int detInverse = -1;
+for (int i=1;i<26;i++) if ((det*i)%26==1) { detInverse=i; break; }
+if (detInverse==-1) { System.out.println("Inverse does not exist"); return; }
+int[][] adj = adjoint(keyMatrix);
+inverseMatrix = new int[matrixSize][matrixSize];
+for (int i=0;i inverseMatrix[i][j] = (adj[i][j]*detInverse)%26;
+if (inverseMatrix[i][j]<0) inverseMatrix[i][j]+=26;
+}
+}
+static int determinant(int[][] matrix, int n) {
+if (n==1) return matrix[0][0];
+int det=0, sign=1;
+int[][] temp = new int[matrixSize][matrixSize];
+for (int f=0;f getCofactor(matrix,temp,0,f,n);
+det+=sign*matrix[0][f]*determinant(temp,n-1); sign=-sign;
+}
+return det;
+}
+static void getCofactor(int[][] matrix, int[][] temp, int p, int q, int n) {
+int i=0, j=0;
+for (int row=0;row if (row!=p && col!=q) { temp[i][j++]=matrix[row][col]; if(j==n-1){j=0;i++;} }
+}
+static int[][] adjoint(int[][] matrix) {
+int[][] adj=new int[matrixSize][matrixSize];
+if (matrixSize==1) { adj[0][0]=1; return adj; }
+int[][] temp=new int[matrixSize][matrixSize];
+for (int i=0;i getCofactor(matrix,temp,i,j,matrixSize);
+int sign=((i+j)%2==0)?1:-1;
+adj[j][i]=sign*determinant(temp,matrixSize-1);
+}
+return adj;
+}
+}
+Output — Example 1:
+Enter matrix size (n): 2
+Enter Key Matrix: 3 3 / 2 5
+Enter Message: HELLO
+Encrypted: HIOZHN
+Decrypted: HELLOX
+Output — Example 2:
+Enter matrix size (n): 3
+Key: 6 24 1 / 13 16 10 / 20 17 15
+Enter Message: ACT
+Encrypted: POH
+Decrypted: ACT
+ 
+4. Vigenère Cipher
+Program:
+import java.util.*;
+public class VigenereCipher {
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter Key: ");
+String key = sc.nextLine().toUpperCase().replaceAll("[^A-Z]","");
+System.out.print("Enter Message: ");
+String message = sc.nextLine().toUpperCase().replaceAll("[^A-Z]","");
+String encrypted = encrypt(message, key);
+System.out.println("Encrypted: " + encrypted);
+System.out.println("Decrypted: " + decrypt(encrypted, key));
+}
+static String encrypt(String text, String key) {
+StringBuilder res = new StringBuilder();
+for (int i=0;i char c=text.charAt(i), k=key.charAt(i%key.length());
+res.append((char)((c+k-2*'A')%26+'A'));
+}
+return res.toString();
+}
+static String decrypt(String text, String key) {
+StringBuilder res = new StringBuilder();
+for (int i=0;i char c=text.charAt(i), k=key.charAt(i%key.length());
+res.append((char)((c-k+26)%26+'A'));
+}
+return res.toString();
+}
+}
+Output — Example 1 (Mid-Term):
+Enter Key: LEMON
+Enter Message: ATTACKATDAWN
+Encrypted: LXFOPVEFRNHR
+Decrypted: ATTACKATDAWN
+Output — Example 2:
+Enter Key: KEY
+Enter Message: HELLOWORLD
+Encrypted: RIJVSUYVJN
+Decrypted: HELLOWORLD
+ 
+5. AES-128 — MixColumns Operation
+Program:
+public class AESMixColumns {
+static int[][] mixMatrix = { {2,3,1,1},{1,2,3,1},{1,1,2,3},{3,1,1,2} };
+public static void main(String[] args) {
+int[][] state = {
+{0x87,0xF2,0x4D,0x97},
+{0x6E,0x4C,0x90,0xEC},
+{0x46,0xE7,0x4A,0xC3},
+{0xA6,0x8C,0xD8,0x95}
+};
+System.out.println("Input State Matrix:");
+printMatrix(state);
+int[][] result = new int[4][4];
+for (int c=0;c<4;c++) for (int r=0;r<4;r++)
+result[r][c] = gmul(mixMatrix[r][0],state[0][c])
+^ gmul(mixMatrix[r][1],state[1][c])
+^ gmul(mixMatrix[r][2],state[2][c])
+^ gmul(mixMatrix[r][3],state[3][c]);
+System.out.println("Output after MixColumns:");
+printMatrix(result);
+}
+static int gmul(int a, int b) {
+int p=0;
+for (int i=0;i<8;i++) {
+if ((b&1)!=0) p^=a;
+boolean hi=(a&0x80)!=0; a<<=1;
+if (hi) a^=0x1B;
+b>>=1;
+}
+return p&0xFF;
+}
+static void printMatrix(int[][] m) {
+for (int[] row:m) { for (int v:row) System.out.printf("%02X ",v); System.out.println(); }
+}
+}
+Output:
+Input State Matrix:
+87 F2 4D 97
+6E 4C 90 EC
+46 E7 4A C3
+A6 8C D8 95
+Output after MixColumns:
+47 40 A3 4C
+37 D4 70 9F
+94 E4 3A 42
+ED A5 A6 BC
+ 
+6. AES-128 — Key Expansion (Round 1, 2, 3)
+Program:
+public class AESKeyExpansion {
+static int[] sbox = {
+0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+};
+static int[] Rcon = {0x00,0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80,0x1B,0x36};
+
+public static void main(String[] args) {
+int[] key = {0x2b,0x7e,0x15,0x16,0x28,0xae,0xd2,0xa6,
+0xab,0xf7,0x15,0x88,0x09,0xcf,0x4f,0x3c};
+System.out.print("Master Key: "); printHex(key);
+int[] w = new int[44*4];
+for (int i=0;i<16;i++) w[i]=key[i];
+for (int i=4;i<44;i++) {
+int[] temp=new int[4];
+for (int k=0;k<4;k++) temp[k]=w[(i-1)*4+k];
+if (i%4==0) {
+int t=temp[0]; temp[0]=temp[1]; temp[1]=temp[2]; temp[2]=temp[3]; temp[3]=t;
+for (int k=0;k<4;k++) temp[k]=sbox[temp[k]];
+temp[0]^=Rcon[i/4];
+}
+for (int k=0;k<4;k++) w[i*4+k]=w[(i-4)*4+k]^temp[k];
+}
+System.out.print("Round 1 Key: "); printRoundKey(w,1);
+System.out.print("Round 2 Key: "); printRoundKey(w,2);
+System.out.print("Round 3 Key: "); printRoundKey(w,3);
+}
+static void printRoundKey(int[] w, int round) {
+int start=round*16;
+for (int i=0;i<16;i++) System.out.printf("%02X ",w[start+i]);
+System.out.println();
+}
+static void printHex(int[] arr) {
+for (int b:arr) System.out.printf("%02X ",b); System.out.println();
+}
+}
+Output:
+Master Key: 2B 7E 15 16 28 AE D2 A6 AB F7 15 88 09 CF 4F 3C
+Round 1 Key: A0 FA FE 17 88 54 2C B1 23 A3 39 39 2A 6C 76 05
+Round 2 Key: F2 C2 95 F2 7A 96 B9 43 59 35 80 7A 73 59 F6 7F
+Round 3 Key: 3D 80 47 7D 47 16 FE 3E 1E 23 7E 44 6D 7A 88 3B
+ 
+7. DES — S-Box Transformation
+Program:
+public class DESSBox {
+static int[][] S1 = {
+{14,4,13,1,2,15,11,8,3,10,6,12,5,9,0,7},
+{0,15,7,4,14,2,13,1,10,6,12,11,9,5,3,8},
+{4,1,14,8,13,6,2,11,15,12,9,7,3,10,5,0},
+{15,12,8,2,4,9,1,7,5,11,3,14,10,0,6,13}
+};
+static int[][] S5 = {
+{2,12,4,1,7,10,11,6,8,5,3,15,13,0,14,9},
+{14,11,2,12,4,7,13,1,5,0,15,10,3,9,8,6},
+{4,2,1,11,10,13,7,8,15,9,12,5,6,3,0,14},
+{11,8,12,7,1,14,2,13,6,15,0,9,10,4,5,3}
+};
+static int[][] S8 = {
+{13,2,8,4,6,15,11,1,10,9,3,14,5,0,12,7},
+{1,15,13,8,10,3,7,4,12,5,6,11,0,14,9,2},
+{7,11,4,1,9,12,14,2,0,6,10,13,15,3,5,8},
+{2,1,14,7,4,10,8,13,15,12,9,0,3,5,6,11}
+};
+public static void calculateSBox(String inputBits, int[][] table, String boxName) {
+int row = Integer.parseInt(""+inputBits.charAt(0)+inputBits.charAt(5), 2);
+int col = Integer.parseInt(inputBits.substring(1,5), 2);
+int outputVal = table[row][col];
+System.out.println(boxName + " Input: " + inputBits);
+System.out.println("Row: " + row + ", Column: " + col);
+StringBuilder bin = new StringBuilder();
+for (int i=3;i>=0;i--) bin.append((outputVal>>i)&1);
+System.out.println("Output Value: " + outputVal + " (Binary: " + bin + ")\n");
+}
+public static void main(String[] args) {
+calculateSBox("110100", S1, "S-Box 1");
+calculateSBox("011011", S5, "S-Box 5");
+calculateSBox("100010", S8, "S-Box 8");
+}
+}
+Output:
+S-Box 1 Input: 110100
+Row: 2, Column: 10
+Output Value: 9 (Binary: 1001)
+
+S-Box 5 Input: 011011
+Row: 1, Column: 13
+Output Value: 9 (Binary: 1001)
+
+S-Box 8 Input: 100010
+Row: 2, Column: 1
+Output Value: 11 (Binary: 1011)
+ 
+8. RSA Encryption & Decryption
+Program:
+import java.util.Scanner;
+import java.math.BigInteger;
+public class RSA {
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter First Prime Number (p): "); BigInteger p = sc.nextBigInteger();
+System.out.print("Enter Second Prime Number (q): "); BigInteger q = sc.nextBigInteger();
+sc.nextLine();
+System.out.print("Enter the Message (Word/Sentence): "); String message = sc.nextLine();
+BigInteger n = p.multiply(q);
+BigInteger phi = p.subtract(BigInteger.ONE).multiply(q.subtract(BigInteger.ONE));
+BigInteger e = BigInteger.valueOf(2);
+while (e.compareTo(phi)<0) {
+if (e.gcd(phi).equals(BigInteger.ONE)) break;
+e = e.add(BigInteger.ONE);
+}
+BigInteger d = e.modInverse(phi);
+System.out.println("n value: "+n);
+System.out.println("phi(n) value: "+phi);
+System.out.println("Public key (e) value: "+e);
+System.out.println("Private key (d) value: "+d);
+BigInteger[] cipherBigInts = new BigInteger[message.length()];
+StringBuilder ct = new StringBuilder();
+for (int i=0;i BigInteger m = BigInteger.valueOf((int)message.charAt(i));
+cipherBigInts[i] = m.modPow(e, n);
+ct.append((char)cipherBigInts[i].intValue());
+}
+System.out.println("Cipher text: " + ct);
+StringBuilder pt = new StringBuilder();
+for (BigInteger c : cipherBigInts) pt.append((char)c.modPow(d,n).intValue());
+System.out.println("Plaintext: " + pt);
+}
+}
+Output — Example 1:
+Enter First Prime Number (p): 11
+Enter Second Prime Number (q): 17
+Enter the Message: HELLO
+n value: 187
+phi(n) value: 160
+Public key (e) value: 3
+Private key (d) value: 107
+Cipher text: ·?WWk
+Plaintext: HELLO
+Output — Example 2:
+Enter First Prime Number (p): 11
+Enter Second Prime Number (q): 13
+Enter the Message: WORD
+n value: 143
+phi(n) value: 120
+Public key (e) value: 7
+Private key (d) value: 103
+Cipher text: W(E
+Plaintext: WORD
+ 
+9. Diffie-Hellman Key Exchange & MITM Attack
+Program:
+import java.util.Scanner;
+import java.math.BigInteger;
+public class Diffie_Hellman {
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+while (true) {
+System.out.println("1. Diffie-Hellman (Normal)");
+System.out.println("2. Man-in-the-Middle Attack");
+System.out.println("3. Exit");
+System.out.print("Enter your choice: ");
+int choice = sc.nextInt();
+switch (choice) {
+case 1: performDiffieHellman(sc); break;
+case 2: performMITM(sc); break;
+case 3: sc.close(); return;
+default: System.out.println("Invalid choice.");
+}
+}
+}
+public static void performDiffieHellman(Scanner sc) {
+System.out.print("Enter Prime Number (P): "); BigInteger P=sc.nextBigInteger();
+System.out.print("Enter Primitive Root (G): "); BigInteger G=sc.nextBigInteger();
+System.out.print("Enter Private Key of User A (Xa): "); BigInteger Xa=sc.nextBigInteger();
+System.out.print("Enter Private Key of User B (Xb): "); BigInteger Xb=sc.nextBigInteger();
+BigInteger Ya=G.modPow(Xa,P), Yb=G.modPow(Xb,P);
+System.out.println("Public Key of User A (Ya): "+Ya);
+System.out.println("Public Key of User B (Yb): "+Yb);
+BigInteger Ka=Yb.modPow(Xa,P), Kb=Ya.modPow(Xb,P);
+System.out.println("Session Key of User A: "+Ka);
+System.out.println("Session Key of User B: "+Kb);
+if (Ka.equals(Kb)) System.out.println("Keys Match! Secure Connection Established.");
+}
+public static void performMITM(Scanner sc) {
+System.out.print("Enter Prime Number (P): "); BigInteger P=sc.nextBigInteger();
+System.out.print("Enter Primitive Root (G): "); BigInteger G=sc.nextBigInteger();
+System.out.print("Enter Private Key of User A (Xa): "); BigInteger Xa=sc.nextBigInteger();
+System.out.print("Enter Private Key of User B (Xb): "); BigInteger Xb=sc.nextBigInteger();
+System.out.print("Enter Private Key C1 (for A): "); BigInteger Xc1=sc.nextBigInteger();
+System.out.print("Enter Private Key C2 (for B): "); BigInteger Xc2=sc.nextBigInteger();
+BigInteger Ya=G.modPow(Xa,P), Yb=G.modPow(Xb,P);
+BigInteger Yc1=G.modPow(Xc1,P), Yc2=G.modPow(Xc2,P);
+System.out.println("User A Public Key: "+Ya+" | User B Public Key: "+Yb);
+System.out.println("User C Public Key 1 (to A): "+Yc1+" | Key 2 (to B): "+Yc2);
+BigInteger skA=Yc1.modPow(Xa,P), skC1=Ya.modPow(Xc1,P);
+BigInteger skB=Yc2.modPow(Xb,P), skC2=Yb.modPow(Xc2,P);
+System.out.println("Session Key User A (connected to C): "+skA);
+System.out.println("Session Key User C (connected to A): "+skC1);
+System.out.println("Session Key User B (connected to C): "+skB);
+System.out.println("Session Key User C (connected to B): "+skC2);
+}
+}
+Output — Example 1 (DH Normal):
+Choice: 1
+P: 23, G: 9, Xa: 4, Xb: 3
+Public Key of User A (Ya): 6
+Public Key of User B (Yb): 16
+Session Key of User A: 9
+Session Key of User B: 9
+Keys Match! Secure Connection Established.
+Output — Example 2 (MITM Attack):
+Choice: 2
+P: 6, G: 16, Xa: 3, Xb: 3, Xc1: 12, Xc2: 12
+User A Public Key: 4 | User B Public Key: 4
+User C Public Key 1 (to A): 4 | Key 2 (to B): 4
+Session Key User A (connected to C): 4
+Session Key User C (connected to A): 4
+Session Key User B (connected to C): 4
+Session Key User C (connected to B): 4
+ 
+10. ElGamal Encryption & Decryption
+Program:
+import java.util.Scanner;
+import java.math.BigInteger;
+public class Elgamal {
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter Prime Number (P): "); BigInteger p=sc.nextBigInteger();
+System.out.print("Enter Primitive Root (G): "); BigInteger g=sc.nextBigInteger();
+System.out.print("Enter Private Key of Receiver (X): "); BigInteger x=sc.nextBigInteger();
+BigInteger y=g.modPow(x,p);
+System.out.println("Public Key (Y) is: "+y);
+System.out.print("Enter Message to encrypt (as a number): "); BigInteger m=sc.nextBigInteger();
+System.out.print("Enter a Random Number (K) for encryption: "); BigInteger k=sc.nextBigInteger();
+BigInteger a=g.modPow(k,p);
+BigInteger b=(y.modPow(k,p).multiply(m)).mod(p);
+System.out.println("Value a: "+a);
+System.out.println("Value b: "+b);
+BigInteger s=a.modPow(x,p);
+BigInteger sInverse=s.modInverse(p);
+BigInteger decryptedM=(b.multiply(sInverse)).mod(p);
+System.out.println("Shared Secret (S): "+s);
+System.out.println("Decrypted Message: "+decryptedM);
+sc.close();
+}
+}
+Output — Example 1:
+Enter P: 23, G: 5, X: 6
+Public Key (Y): 8
+Enter Message: 8, K: 10
+Value a: 9
+Value b: 1
+Shared Secret (S): 3
+Decrypted Message: 8
+Output — Example 2:
+Enter P: 11, G: 2, X: 8
+Public Key (Y): 3
+Enter Message: 5, K: 3
+Value a: 8
+Value b: 3
+Shared Secret (S): 5
+Decrypted Message: 5
+ 
+11. SHA-512 — Padding & Block Calculation
+Program:
+import java.util.Scanner;
+public class SHA512Padding {
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter message length in bits: ");
+long originalLength = sc.nextLong();
+long L = originalLength + 1;
+long k = (896 - (L % 1024) + 1024) % 1024;
+long totalLength = L + k + 128;
+long blocks = totalLength / 1024;
+System.out.println("Padding bits added (including 1 bit): " + (1 + k));
+System.out.println("Total length after padding: " + totalLength);
+System.out.println("Number of 1024-bit blocks: " + blocks);
+}
+}
+Output — Example 1:
+Enter message length in bits: 700
+Padding bits added (including 1 bit): 196
+Total length after padding: 1024
+Number of 1024-bit blocks: 1
+Output — Example 2:
+Enter message length in bits: 6000
+Padding bits added (including 1 bit): 16
+Total length after padding: 6144
+Number of 1024-bit blocks: 6
+ 
+12. Digital Signature Standard (DSS) — Generation & Verification
+Program:
+import java.util.Scanner;
+public class DSS {
+static long power(long a, long b, long mod) {
+long result=1;
+while (b>0) { if(b%2==1) result=(result*a)%mod; a=(a*a)%mod; b/=2; }
+return result;
+}
+static long modInverse(long a, long m) {
+a=a%m; for (long x=1;x }
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter prime p: "); long p=sc.nextLong();
+System.out.print("Enter prime q: "); long q=sc.nextLong();
+System.out.print("Enter generator g: "); long g=sc.nextLong();
+System.out.print("Enter private key x: "); long x=sc.nextLong();
+System.out.print("Enter random k: "); long k=sc.nextLong();
+System.out.print("Enter message (number): "); long m=sc.nextLong();
+long hm=m%q;
+long r=power(g,k,p)%q;
+long kinv=modInverse(k,q);
+long s=(kinv*(hm+x*r))%q;
+long y=power(g,x,p);
+System.out.println("\n--- Sender Side ---");
+System.out.println("r = "+r);
+System.out.println("s = "+s);
+System.out.println("Public key y = "+y);
+long w=modInverse(s,q);
+long u1=(hm*w)%q, u2=(r*w)%q;
+long v=((power(g,u1,p)*power(y,u2,p))%p)%q;
+System.out.println("\n--- Receiver Side ---");
+System.out.println("u1 = "+u1);
+System.out.println("u2 = "+u2);
+System.out.println("v = "+v);
+System.out.println(v==r ? "Signature Verified" : "Signature Invalid");
+}
+}
+Output — Example 1:
+Enter prime p: 23 q: 11 g: 2 x: 3 k: 4 message: 9
+--- Sender Side ---
+r = 5
+s = 6
+Public key y = 8
+--- Receiver Side ---
+u1 = 7
+u2 = 10
+v = 5
+Signature Verified
+Output — Example 2:
+Enter prime p: 29 q: 13 g: 2 x: 5 k: 17 message: 15
+--- Sender Side ---
+r = 8
+s = 4
+Public key y = 3
+--- Receiver Side ---
+u1 = 7
+u2 = 2
+v = 8
+Signature Verified
+ 
+13. Digital Signature RSA:
+import javax.net.ssl.*;
+import java.util.Scanner;
+public class RSA_Signature {
+static long power(long base, long exp, long mod) {
+long result = 1;
+while (exp > 0) {
+if (exp % 2 == 1)
+result = (result * base) % mod;
+base = (base * base) % mod;
+exp /= 2;
+}
+return result;
+}
+static long modInverse(long e, long phi) {
+for (long d = 1; d < phi; d++) {
+if ((e * d) % phi == 1)
+return d;
+}
+return 1;
+}
+public static void main(String[] args) {
+Scanner sc = new Scanner(System.in);
+System.out.print("Enter prime p: ");
+long p = sc.nextLong();
+System.out.print("Enter prime q: ");
+long q = sc.nextLong();
+
+System.out.print("Enter public key e: ");
+long e = sc.nextLong();
+System.out.print("Enter message (number): ");
+long m = sc.nextLong();
+long n = p * q;
+long phi = (p - 1) * (q - 1);
+long d = modInverse(e, phi);
+System.out.println("\n--- Key Generation ---");
+System.out.println("n = " + n);
+System.out.println("phi(n) = " + phi);
+System.out.println("Private key d = " + d);
+long signature = power(m, d, n);
+System.out.println("\n--- Sender Side (Signing) ---");
+System.out.println("Signature = " + signature);
+long verifiedMessage = power(signature, e, n);
+System.out.println("\n--- Receiver Side (Verification) ---");
+System.out.println("Decrypted message = " + verifiedMessage);
+if (verifiedMessage == m)
+System.out.println("Signature Verified");
+else
+System.out.println("Signature Invalid");
+}
+}
+
+
+
+
+
+13. SSL Socket Communication
+SSLServer.java
+import javax.net.ssl.*;
+import java.io.*;
+public class SSLServer {
+public static void main(String[] args) throws Exception {
+SSLServerSocketFactory factory =
+(SSLServerSocketFactory) SSLServerSocketFactory.getDefault();
+SSLServerSocket serverSocket =
+(SSLServerSocket) factory.createServerSocket(9999);
+System.out.println("Server is waiting...");
+SSLSocket socket = (SSLSocket) serverSocket.accept();
+BufferedReader in = new BufferedReader(
+new InputStreamReader(socket.getInputStream()));
+PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+String msg = in.readLine();
+System.out.println("Client says: " + msg);
+out.println("Hello from Server");
+socket.close();
+serverSocket.close();
+}
+}
+SSLClient.java
+import javax.net.ssl.*;
+import java.io.*;
+public class SSLClient {
+public static void main(String[] args) throws Exception {
+SSLSocketFactory factory =
+(SSLSocketFactory) SSLSocketFactory.getDefault();
+SSLSocket socket =
+(SSLSocket) factory.createSocket("localhost", 9999);
+BufferedReader in = new BufferedReader(
+new InputStreamReader(socket.getInputStream()));
+PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+out.println("Hello from Client");
+String msg = in.readLine();
+System.out.println("Server says: " + msg);
+socket.close();
+}
+}
+Output — SSLServer Terminal:
+java -Djavax.net.ssl.keyStore=serverkeystore.jks -Djavax.net.ssl.keyStorePassword=123456 SSLServer
+Server is waiting...
+Client says: Hello from Client
+Output — SSLClient Terminal:
+java -Djavax.net.ssl.trustStore=serverkeystore.jks -Djavax.net.ssl.trustStorePassword=123456 SSLClient
+Server says: Hello from Server
+javac SSLServer.java
+javac SSLClient.java
+
+keytool -genkeypair -alias myserver -keyalg RSA -keystore serverkeystore.jks
+
+java -Djavax.net.ssl.keyStore=serverkeystore.jks \
+-Djavax.net.ssl.keyStorePassword=password \
+SSLServer
+
+java -Djavax.net.ssl.trustStore=clienttruststore.jks \
+-Djavax.net.ssl.trustStorePassword=password \
+SSLClient
